@@ -18,10 +18,12 @@ interface Props {
   icon?: LucideIcon;
   disabled?: boolean;
   className?: string;
+  /** Use "submit" inside a <form> */
+  type?: "button" | "submit";
 }
 
 /** Chunky 8-bit button. Renders a Link when `href` is given, otherwise a <button>. */
-export default function GameButton({ children, href, onClick, variant = "yellow", icon: Icon, disabled, className = "" }: Props) {
+export default function GameButton({ children, href, onClick, variant = "yellow", icon: Icon, disabled, className = "", type = "button" }: Props) {
   const classes = [
     "inline-flex items-center justify-center gap-2 rounded-lg border-[3px] border-[#1d1b44] px-5 py-2.5 font-display text-lg font-bold leading-none",
     "shadow-[inset_0_3px_0_rgb(255_255_255/0.35),inset_0_-4px_0_rgb(0_0_0/0.22),0_4px_0_#1d1b44] transition-transform duration-100",
@@ -46,7 +48,7 @@ export default function GameButton({ children, href, onClick, variant = "yellow"
     );
   }
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className={classes}>
+    <button type={type} onClick={onClick} disabled={disabled} className={classes}>
       {content}
     </button>
   );

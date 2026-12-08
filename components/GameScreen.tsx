@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Home, Trophy } from "lucide-react";
+import { ArrowLeft, Home, LogIn, Trophy, UserRound } from "lucide-react";
 import { ACHIEVEMENTS } from "@/data/achievements";
 import { XP_PER_LEVEL, levelOf, totalStars, useProgress, xpInLevel } from "@/lib/progress";
+import { useAuthUser } from "@/lib/supabase/useAuthUser";
+import { syncAccountProgress } from "@/lib/syncAccount";
 import CityBackground from "./CityBackground";
 import PixelSprite from "./PixelSprite";
 
@@ -63,6 +66,28 @@ function Counters() {
   );
 }
 
+/** Log in link for guests, profile link once signed in. */
+function AccountButton() {
+  const { user, loading } = useAuthUser();
+
+  // Bring account progress into the game once per visit.
+  useEffect(() => {
+    if (user) syncAccountProgress(user.id);
+  }, [user]);
+
+  if (loading) return null;
+  return user ? (
+    <Link href="/profile" aria-label="My profile" className={HUD_BUTTON}>
+      <UserRound className="size-5" strokeWidth={2.5} aria-hidden />
+    </Link>
+  ) : (
+    <Link href="/login" className={HUD_BUTTON}>
+      <LogIn className="size-4" strokeWidth={3} aria-hidden />
+      Log in
+    </Link>
+  );
+}
+
 /** Pink ribbon banner used for screen titles. */
 export function Ribbon({ children }: { children: React.ReactNode }) {
   const tail = "absolute top-3 h-full w-10 border-[3px] border-[#1d1b44] bg-rose-dark";
@@ -101,6 +126,7 @@ export default function GameScreen({ children, back, hud = true }: Props) {
                 {back.label}
               </Link>
             )}
+            <AccountButton />
             <Link href="/" aria-label="Home" className={HUD_BUTTON}>
               <Home className="size-5" strokeWidth={2.5} aria-hidden />
             </Link>

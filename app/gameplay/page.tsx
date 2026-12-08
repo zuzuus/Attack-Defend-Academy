@@ -11,6 +11,7 @@ import PixelSprite from "@/components/PixelSprite";
 import { MISSIONS, getMission, type Mission } from "@/data/missions";
 import { QUESTIONS, type Scenario } from "@/data/questions";
 import { XP_PER_CORRECT, completeMission, useHydrated, useProgress } from "@/lib/progress";
+import { saveAttemptOnline } from "@/lib/saveAttempt";
 import type { Team } from "@/lib/types";
 
 /** The room: window, pinboard, desk, player and the computer showing the scenario. */
@@ -141,7 +142,9 @@ function MissionRunner({ mission, team }: { mission: Mission; team: Team }) {
 
   const next = () => {
     if (isLast) {
-      completeMission(mission.id, team, answers.filter(Boolean).length, questions.length);
+      const score = answers.filter(Boolean).length;
+      completeMission(mission.id, team, score, questions.length);
+      saveAttemptOnline(mission.id, team, score, questions.length);
       setDone(true);
       router.push("/results");
       return;
