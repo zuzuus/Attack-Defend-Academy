@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Attack & Defend Academy
 
-## Getting Started
+An 8-bit cybersecurity awareness adventure game. Play as the **Red Team** (attacker, in a safe pretend training lab) or the **Blue Team** (defender) and learn to spot phishing, account takeovers, network threats and data leaks.
 
-First, run the development server:
+Built with Next.js (App Router), React, TypeScript, Tailwind CSS and Lucide icons. No backend, no API keys — progress is saved in the browser's LocalStorage.
+
+## Run it locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How the game works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- 4 missions, unlocked one after another. Each has a different set of questions for Red and Blue Team.
+- +20 XP per correct answer, +30 XP for finishing a mission, +20 XP bonus for a perfect score. 100 XP per level.
+- Stars per mission: 3 = perfect, 2 = 60%+, 1 = completed.
+- 5 badges to unlock (shown on the Results screen and the Mission Centre).
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/              Screens: home, missions, team-selection, gameplay, results
+components/       Reusable UI: GameScreen (frame + HUD), GameButton, DialogueBox,
+                  MissionCard, AchievementBadge, PixelSprite, CityBackground
+data/             Content: missions, questions, achievements, pixel-art sprites
+lib/progress.ts   Saved progress (LocalStorage), XP, levels, stars, badges
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Pixel art is drawn in code from character grids in `data/sprites.ts` — no image files needed.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy to Vercel (free)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push this folder to a GitHub repository.
+2. Sign in at https://vercel.com with GitHub and click **Add New → Project**.
+3. Import the repository. Vercel detects Next.js automatically:
+   - Framework: **Next.js**
+   - Root Directory: `./`
+   - Build Command: `npm run build`
+   - Output Directory: default
+   - Install Command: `npm install`
+   - No environment variables are needed.
+4. Click **Deploy**. Every later push to the `main` branch redeploys automatically.
