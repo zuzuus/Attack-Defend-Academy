@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { BookOpen, Map, RotateCcw, Shield, Swords, Zap } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, CloudCheck, CloudOff, Map, RotateCcw, Shield, Swords, Zap } from "lucide-react";
 import AchievementBadge from "@/components/AchievementBadge";
 import DialogueBox from "@/components/DialogueBox";
 import GameButton from "@/components/GameButton";
@@ -11,6 +12,7 @@ import { ACHIEVEMENTS } from "@/data/achievements";
 import { getMission } from "@/data/missions";
 import { QUESTIONS } from "@/data/questions";
 import { levelOf, retryMission, useHydrated, useProgress } from "@/lib/progress";
+import { useSaveStatus } from "@/lib/saveAttempt";
 
 const GUIDE_LINES = [
   "",
@@ -18,6 +20,38 @@ const GUIDE_LINES = [
   "Great job! You spotted most of the tricks. One more go for a perfect score?",
   "PERFECT! You're a true cyber defender. The whole Academy is safer thanks to you!",
 ];
+
+/** Shows whether this run reached the player's account. */
+function SaveNotice() {
+  const status = useSaveStatus();
+  if (status === "idle") return null;
+
+  const base = "mt-4 flex items-center gap-2 rounded-md border-2 px-3 py-1 text-sm font-bold";
+  if (status === "saving") return <p className={`${base} border-lavender/40 text-lavender`} role="status">Saving to your account...</p>;
+  if (status === "saved")
+    return (
+      <p className={`${base} border-mint bg-mint/20 text-white`} role="status">
+        <CloudCheck className="size-4 text-mint" aria-hidden /> Saved to your account ·{" "}
+        <Link href="/leaderboard" className="underline">
+          Leaderboard
+        </Link>
+      </p>
+    );
+  if (status === "failed")
+    return (
+      <p className={`${base} border-wrong bg-wrong/20 text-white`} role="alert">
+        <CloudOff className="size-4" aria-hidden /> Couldn&apos;t save online. It&apos;s still saved on this device.
+      </p>
+    );
+  return (
+    <p className={`${base} border-lavender/40 text-white/85`}>
+      <CloudOff className="size-4" aria-hidden /> Saved on this device only ·{" "}
+      <Link href="/login?next=/missions" className="text-sun underline">
+        Log in to keep it
+      </Link>
+    </p>
+  );
+}
 
 export default function ResultsPage() {
   const router = useRouter();
@@ -100,6 +134,8 @@ export default function ResultsPage() {
               <p className="font-display text-3xl font-bold text-sun">+{result.xpEarned}</p>
             </div>
           </div>
+
+          <SaveNotice />
 
           {result.levelUp && (
             <p className="mt-4 flex animate-pop items-center gap-2 rounded-md border-[3px] border-[#1d1b44] bg-sun px-4 py-1.5 font-display text-xl font-bold text-ink">

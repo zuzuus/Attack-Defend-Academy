@@ -6,7 +6,11 @@
  */
 import { useSyncExternalStore } from "react";
 import { ACHIEVEMENTS } from "@/data/achievements";
+import { levelOf, starsFor, xpFor } from "./scoring";
 import type { MissionId, Team } from "./types";
+
+// Scoring rules live in ./scoring so the API can reuse them; re-exported for existing imports.
+export { XP_PER_LEVEL, XP_PER_CORRECT, XP_COMPLETE_BONUS, XP_PERFECT_BONUS, levelOf, xpInLevel, starsFor } from "./scoring";
 
 export interface MissionRecord {
   bestStars: number;
@@ -39,10 +43,6 @@ export interface Progress {
   lastResult: MissionResult | null;
 }
 
-export const XP_PER_LEVEL = 100;
-export const XP_PER_CORRECT = 20;
-export const XP_COMPLETE_BONUS = 30;
-export const XP_PERFECT_BONUS = 20;
 
 const KEY = "ada:progress:v1";
 const EVENT = "ada-progress-change";
@@ -122,16 +122,7 @@ export function useHydrated() {
 
 /* ───────── Game rules ───────── */
 
-export const levelOf = (xp: number) => Math.floor(xp / XP_PER_LEVEL) + 1;
-export const xpInLevel = (xp: number) => xp % XP_PER_LEVEL;
 export const totalStars = (p: Progress) => Object.values(p.missions).reduce((n, m) => n + (m?.bestStars ?? 0), 0);
-
-export function starsFor(correct: number, total: number) {
-  const ratio = correct / total;
-  if (ratio === 1) return 3;
-  if (ratio >= 0.6) return 2;
-  return 1;
-}
 
 /** A mission is playable once the one before it has been completed. */
 export function isUnlocked(p: Progress, order: MissionId[], id: MissionId) {
@@ -158,7 +149,7 @@ export function completeMission(missionId: MissionId, team: Team, correct: numbe
   save((p) => {
     const perfect = correct === total;
     const stars = starsFor(correct, total);
-    const xpEarned = correct * XP_PER_CORRECT + XP_COMPLETE_BONUS + (perfect ? XP_PERFECT_BONUS : 0);
+    const xpEarned = xpFor(correct, total);
     const prev = p.missions[missionId];
 
     const next: Progress = {
@@ -192,6 +183,51 @@ export function completeMission(missionId: MissionId, team: Team, correct: numbe
       },
     };
   });
+}
+
+/** Per-mission summary returned by GET /api/progress. */
+export interface AccountMission {
+  missionId: MissionId;
+  attempts: number;
+  bestStars: number;
+  bestCorrect: number;
+  total: number;
+  teams: Team[];
+}
+
+/**
+ * Merge progress saved to the player's account into local progress.
+ * Keeps the best of both, so nothing earned on this device is lost.
+ */
+export function mergeAccountProgress(accountXp: number, accountPerfectRuns: number, missions: AccountMission[]) {
+  save((p) => {
+    const merged = { ...p.missions };
+    for (const m of missions) {
+      if (!m.attempts) continue;
+      const local = merged[m.missionId];
+      merged[m.missionId] = {
+        bestStars: Math.max(local?.bestStars ?? 0, m.bestStars),
+        bestCorrect: Math.max(local?.bestCorrect ?? 0, m.bestCorrect),
+        total: m.total,
+        teams: Array.from(new Set([...(local?.teams ?? []), ...m.teams])),
+      };
+    }
+
+    const next: Progress = {
+      ...p,
+      xp: Math.max(p.xp, accountXp),
+      perfectRuns: Math.max(p.perfectRuns, accountPerfectRuns),
+      missions: merged,
+    };
+    const earned = ACHIEVEMENTS.filter((a) => !p.badges.includes(a.id) && a.check(next)).map((a) => a.id);
+    return { ...next, badges: [...p.badges, ...earned] };
+  });
+}
+
+/** Show the signed-in player's display name in the HUD. */
+export function setPlayerName(name: string) {
+  const clean = name.trim().slice(0, 24);
+  if (clean && read().name !== clean) save((p) => ({ ...p, name: clean }));
 }
 
 export function resetProgress() {
